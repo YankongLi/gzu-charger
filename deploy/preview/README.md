@@ -19,7 +19,7 @@ git remote get-url origin
 git push -u origin main
 ```
 
-首次推送先不要配置 `PREVIEW_ENABLED`。到 Actions → Build and deploy GHCR preview，确认 `build`、`publish` 通过，`deploy` 跳过。`build` 执行 go vet、go test -race、静态编译 Linux amd64、Docker 构建、Compose 启动及页面/API 检查。Go 直接嵌入正式站原版单页，CI 核对首页响应与移除快捷指令占位符后的模板一致。镜像通过 `docker save` 临时传递给 `publish`（artifact 保留一天），后者用 `packages: write` 推送同一份已测镜像。镜像保存在 GitHub Packages，不受临时 artifact 到期影响。
+首次推送先不要配置 `PREVIEW_ENABLED`。到 Actions → Build and deploy GHCR preview，确认 `build`、`publish` 通过，`deploy` 跳过。`build` 执行 `go vet ./...`、`go test -race -count=1 ./...`，从 `./cmd/charger` 静态编译 Linux amd64 程序，再构建 Docker 镜像并用 Compose 验证页面和 API。Go 直接嵌入正式站原版单页，CI 核对首页响应与移除快捷指令占位符后的模板一致。镜像通过 `docker save` 临时传递给 `publish`（artifact 保留一天），后者用 `packages: write` 推送同一份已测镜像。镜像保存在 GitHub Packages，不受临时 artifact 到期影响。
 
 在 GitHub 仓库的 Packages 中确认镜像可见、可见性符合要求，记录发布任务摘要里的 `sha256`。遇到 `permission_denied` 时检查组织的包创建策略；若同名包已存在，在 Package settings → Manage Actions access 给此仓库写权限。部署 job 仅申请 `packages: read`、`contents: read`，通过 SSH 标准输入提供本次任务的短期 `GITHUB_TOKEN`。服务器只在 `/run` 下临时登录 GHCR，拉取后删除认证文件。不要把令牌写进配置或镜像。
 

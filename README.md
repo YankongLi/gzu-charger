@@ -2,6 +2,28 @@
 
 贵州大学充电站点状态查询服务。线上部署和更新见[运行维护指南](deploy/RUNBOOK.md)，访问统计见[运营后台说明](deploy/TRAFFIC.md)。
 
+## 项目结构
+
+项目使用一个 Go Module，生成一个 `charger` 可执行文件。测试与实现放在同一个包的 `*_test.go` 文件中。
+
+```text
+cmd/charger/        程序入口，传递命令行参数并处理退出码
+internal/
+  app/              启动装配、优雅关闭、演示模式和统计命令
+  config/           YAML、环境变量、分组及会话校验
+  monitor/          上游采集、调度退避、内存快照与 Redis 响应缓存
+  status/           设备、分组、快照、就绪状态和故障类型
+  store/            SQLite 历史、最新批次、设备事件与访问统计
+  api/              公开查询、健康检查、快捷指令与限流
+  admin/            管理后台、认证、设置保存与热更新
+  testutil/         跨包测试共用的离线数据与临时配置
+web/                原版单页和后台资源，使用 go:embed 嵌入
+deploy/             配置示例、运维脚本和预览发布
+docs/               压测脚本、方法和历史测量结果
+```
+
+`app` 负责组装服务。`api` 通过只读接口 `Source` 获取快照，访问 `/api/status` 不触发采集或 SQLite 查询。`monitor` 发布快照后再交给 `store` 持久化。`admin` 通过回调应用已保存的设置，采集器不依赖 HTTP 路由。详见[数据流与配置更新](DESIGN.md)。
+
 ## 运行方式
 
 管理员在 `config.yaml` 中填写成功 getInfo 请求的 Cookie，网页访问者不需要输入登录信息。
@@ -39,7 +61,7 @@ Windows：双击 `start-windows.cmd` 启动真实采集，并开启仅本机可�
 
 `/api/status` 先查进程内版本化 JSON 缓存（`X-Status-Cache: local-hit`）；冷读合并填充。Redis（如启用）只在本机缓存未命中时使用，故障时回退本机；写入绝对到期时间需要 Redis 6.2+。缓存最多保留 30 秒，并会在最早的设备过期点失效。
 
-基准复现：`go test -run "^$" -bench "^BenchmarkStatusResponse$" -benchmem -benchtime=300ms -count=3`。查看[原始测量记录](docs/status-cache-benchmark.txt)；这是内部读路径基准，不是线上 HTTP 延迟。
+基准复现：`go test -run "^$" -bench "^BenchmarkStatusResponse$" -benchmem -benchtime=300ms -count=3 ./internal/monitor`。查看[原始测量记录](docs/status-cache-benchmark.txt)；这是内部读路径基准，不是线上 HTTP 延迟。
 
 HTTP 压测脚本、复现步骤与实测结果见[状态接口压测](docs/status-load-testing.md)。
 
@@ -90,10 +112,12 @@ Cookie只在服务启动时从本机配置读取，运行期间保存在内存Co
 ```sh
 go test -race ./...
 go vet ./...
-go build -trimpath -o bin/charger .
-GOOS=windows GOARCH=amd64 go build -trimpath -o bin/charger-windows-amd64.exe .
-GOOS=linux GOARCH=amd64 go build -trimpath -o bin/charger-linux-amd64 .
+go build -trimpath -o bin/charger ./cmd/charger
+GOOS=windows GOARCH=amd64 go build -trimpath -o bin/charger-windows-amd64.exe ./cmd/charger
+GOOS=linux GOARCH=amd64 go build -trimpath -o bin/charger-linux-amd64 ./cmd/charger
 ```
+
+从仓库根目录执行 `go run ./cmd/charger --staging` 可在 `http://127.0.0.1:18767/` 查看模拟数据。运行已编译程序时，命令行参数和配置文件路径保持不变。
 
 测试覆盖仅读缓存、空/过期缓存不会触发上游、采集中仍可读缓存、随机间隔边界、跨组去重、部分未知设备汇总、Cookie轮换和失效暂停。模拟接口测试不会验证实际平台会话是否仍有效。
 ## 收藏、空位筛选与日活

@@ -1,6 +1,6 @@
 # 贵大充电 · Docker 迁移
 
-Dockerfile 复制预编译的 Linux `charger`。服务器需要 Docker Engine 和 Compose V2 或更新版本。从 Git 源码手动构建时，执行 `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o charger .`，Go 会直接嵌入原版首页。容器使用 UID/GID `10001:10001`，不会以 root 运行。下文用于正式站；[Actions + GHCR 预览发布](deploy/preview/README.md) 通过独立的 Compose 项目直接拉取镜像，不使用正式站的配置、数据或容器。
+Dockerfile 复制预编译的 Linux `charger`。服务器需要 Docker Engine 和 Compose V2 或更新版本。从 Git 源码手动构建时，在仓库根目录执行 `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o charger ./cmd/charger`，Go 会直接嵌入原版首页。容器使用 UID/GID `10001:10001`，不会以 root 运行。下文用于正式站；[Actions + GHCR 预览发布](deploy/preview/README.md) 通过独立的 Compose 项目直接拉取镜像，不使用正式站的配置、数据或容器。
 
 ## 首次部署
 

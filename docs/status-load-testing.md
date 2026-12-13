@@ -70,7 +70,7 @@ SH
 吞吐测试只覆盖模拟数据的读路径，不能证明上游故障处理正确。以下 Go 用例使用本机模拟上游或内存数据；它们不读取生产配置，也不请求真实平台。
 
 ```bash
-go test -run '^(TestRateLimitStopsOtherSlotsButKeepsInFlightRead|TestRoundDeadlinePreservesPartialReadAndFailureStreak|TestReliabilityFreshnessBoundaryAndUniqueCoverage)$' -count=1
+go test -run '^(TestRateLimitStopsOtherSlotsButKeepsInFlightRead|TestRoundDeadlinePreservesPartialReadAndFailureStreak|TestReliabilityFreshnessBoundaryAndUniqueCoverage)$' -count=1 ./internal/monitor
 ```
 
 - **上游限流（429）**：一条请求返回 `Retry-After`，另一条已发出的请求仍可完成。验证不再追加采集请求；`/api/status` 返回只包含有效设备的汇总，重复查询命中本地缓存；`/livez` 返回 200，而 `/readyz` 因只有 1/4 设备有新鲜数据返回 503。查询和探针不会再次请求上游。

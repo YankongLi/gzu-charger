@@ -36,7 +36,7 @@ jobs:
           GOARCH: amd64
           PREVIEW_IMAGE: gzu-preview-ci:${{ github.sha }}
         run: |
-          go build -mod=readonly -trimpath -ldflags='-s -w' -o charger .
+          go build -mod=readonly -trimpath -ldflags='-s -w' -o charger ./cmd/charger
           docker build --platform linux/amd64 \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$PREVIEW_IMAGE" .
