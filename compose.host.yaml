@@ -1,0 +1,39 @@
+# Alternative to compose.yaml, not an override. For Linux Docker Engine only.
+services:
+  charger:
+    build: .
+    image: gzu-charger:docker-v6
+    network_mode: host
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      CHARGER_ADDR: '127.0.0.1:8767'
+      CHARGER_ADMIN_PORT: '8768'
+      CHARGER_ADMIN_PASSWORD_FILE: '/etc/gzu-charger/admin-password.txt'
+      CHARGER_ICLOUD_SHORTCUT_URL: '${CHARGER_ICLOUD_SHORTCUT_URL:-}'
+      CHARGER_READY_MIN_PERCENT: '${CHARGER_READY_MIN_PERCENT:-80}'
+      CHARGER_ROUND_TIMEOUT_SECONDS: '${CHARGER_ROUND_TIMEOUT_SECONDS:-30}'
+    volumes:
+      - type: bind
+        source: ./config/config.yaml
+        target: /etc/gzu-charger/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./config/admin-password.txt
+        target: /etc/gzu-charger/admin-password.txt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-T', '4', '-O', '/dev/null', 'http://127.0.0.1:8767/livez']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

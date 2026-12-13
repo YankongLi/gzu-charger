@@ -1,0 +1,32 @@
+services:
+  preview:
+    image: ${PREVIEW_IMAGE:?set PREVIEW_IMAGE}
+    platform: linux/amd64
+    entrypoint: ["/usr/local/bin/charger"]
+    command: ["--staging"]
+    user: "10001:10001"
+    environment:
+      CHARGER_STAGING_CONTAINER: "1"
+      XDG_CONFIG_HOME: /tmp/config
+    ports:
+      - "127.0.0.1:${PREVIEW_PORT:-18767}:18767"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,nosuid,nodev,noexec
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 128m
+    pids_limit: 96
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: "2"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:18767/livez"]
+      interval: 5s
+      timeout: 4s
+      retries: 4
+      start_period: 5s

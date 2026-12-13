@@ -1,0 +1,21 @@
+Go 1.25.0; offline synthetic fixture; no HTTP, no Redis, no real platform.
+Command: go test -run "^$" -bench "^BenchmarkStatusResponse$" -benchmem -benchtime=300ms -count=3
+
+goos: linux
+goarch: amd64
+pkg: gzu-charge-monitor
+cpu: Intel(R) Core(TM) i5-14600KF
+BenchmarkStatusResponse/devices=7/snapshot+marshal-2         	   26976	     13342 ns/op	   13504 B/op	      12 allocs/op
+BenchmarkStatusResponse/devices=7/snapshot+marshal-2         	   27933	     12791 ns/op	   13511 B/op	      12 allocs/op
+BenchmarkStatusResponse/devices=7/snapshot+marshal-2         	   27711	     12936 ns/op	   13508 B/op	      12 allocs/op
+BenchmarkStatusResponse/devices=7/local-hit-2                	 8023728	        46.00 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusResponse/devices=7/local-hit-2                	 8074644	        45.74 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusResponse/devices=7/local-hit-2                	 7522032	        46.20 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusResponse/devices=100/snapshot+marshal-2       	    1935	    174756 ns/op	  185148 B/op	     108 allocs/op
+BenchmarkStatusResponse/devices=100/snapshot+marshal-2       	    2137	    170269 ns/op	  185623 B/op	     108 allocs/op
+BenchmarkStatusResponse/devices=100/snapshot+marshal-2       	    2043	    177639 ns/op	  185831 B/op	     108 allocs/op
+BenchmarkStatusResponse/devices=100/local-hit-2              	 7560086	        45.42 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusResponse/devices=100/local-hit-2              	 7876107	        46.31 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusResponse/devices=100/local-hit-2              	 8051529	        45.92 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	gzu-charge-monitor	4.316s

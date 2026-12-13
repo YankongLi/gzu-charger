@@ -1,0 +1,12 @@
+[Unit]
+Description=Check GZU charger data and notify on incident transitions
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=gzu-watch
+EnvironmentFile=/etc/gzu-watch.env
+ExecStart=/usr/bin/python3 /opt/gzu-watch/watch.py
+NoNewPrivileges=yes
+ProtectSystem=strict

@@ -1,0 +1,7 @@
+cookie: ""
+refresh_min_seconds: 60
+refresh_max_seconds: 120
+groups:
+  - name: "示例站点"
+    device_ids:
+      - "10000001"

@@ -1,0 +1,31 @@
+services:
+  charger:
+    build: .
+    image: gzu-charger:docker-v6
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      CHARGER_ADDR: '0.0.0.0:8767'
+      CHARGER_ICLOUD_SHORTCUT_URL: '${CHARGER_ICLOUD_SHORTCUT_URL:-}'
+      CHARGER_READY_MIN_PERCENT: '${CHARGER_READY_MIN_PERCENT:-80}'
+      CHARGER_ROUND_TIMEOUT_SECONDS: '${CHARGER_ROUND_TIMEOUT_SECONDS:-30}'
+    ports:
+      - '127.0.0.1:8767:8767'
+    volumes:
+      - type: bind
+        source: ./config/config.yaml
+        target: /etc/gzu-charger/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-T', '4', '-O', '/dev/null', 'http://127.0.0.1:8767/livez']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

@@ -1,0 +1,257 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>贵大充电 · 分组查询</title><style>
+:root{color-scheme:light;--bg:#f5f7f6;--surface:white;--ink:#182b25;--secondary:#546a60;--line:#d6e1da;--accent:#096348;--tint:#e2f4e9;--warning:#824300;--warnbg:#fff1d6}
+:root.dark{color-scheme:dark;--bg:#101713;--surface:#1b2520;--ink:#eaf2ec;--secondary:#b1c0b5;--line:#38483c;--accent:#8ae4b5;--tint:#233f32;--warning:#ffd69b;--warnbg:#403524}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,sans-serif;color:var(--ink);background:var(--bg)}header,.panel,.overview{background:var(--surface)}header{border-bottom:1px solid var(--line)}main,.bar{max-width:1140px;margin:auto;padding:20px}.bar,.filters,.sync,.overview,dl{display:flex;align-items:center;gap:16px}.bar,.filters,.overview{justify-content:space-between}.bar{padding-block:12px}.bar strong{font-size:20px}.bar i{display:inline-grid;place-items:center;background:#197653;color:white;border-radius:9px;width:34px;height:34px;font-size:26px;vertical-align:middle;margin-right:6px}.overview,.panel{border:1px solid var(--line);border-radius:16px;padding:22px}.overview{border-left:5px solid var(--accent);margin-bottom:16px}.layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.85fr);gap:16px;align-items:start}h1,h2,p,dl,dd{margin:0}h1{font-size:30px}.overview dl{gap:42px}dt,small,.muted,.groupmeta,footer,.sync{font-size:13px;color:var(--secondary)}dd,.count{font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}.filters,.sync{flex-wrap:wrap}.filters{margin:16px 0}.groupbox{display:flex;gap:4px;border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:4px}.groupbox.chosen{background:var(--tint);border-color:var(--accent)}button,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}.site,.favorite{background:transparent;border:0}.site{flex:1;text-align:left}.favorite{color:var(--accent);font-size:22px;align-self:flex-start}.name{font-size:17px;font-weight:650}.badge{font-weight:650;color:var(--accent)}.badge.limited,.alert{color:var(--warning)}.devices{display:grid;gap:12px;margin-top:14px}article{border:1px solid var(--line);border-radius:12px;padding:16px}article h2{font-size:16px}.ports{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.port{padding:4px 8px;background:var(--bg);border-radius:5px}.free{color:var(--accent);background:var(--tint)}.fault,.alert{background:var(--warnbg);color:var(--warning)}a{color:var(--accent)}.sync{margin:18px 0;gap:12px}.sync p{flex-basis:100%}input{accent-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:720px){main{padding:12px}.layout{grid-template-columns:1fr}.overview,.panel{padding:16px}.overview{display:block}.overview dl{justify-content:space-between;gap:6px;margin-top:12px}.groupmeta{overflow-wrap:anywhere}dd{font-size:24px}}
+.shortcut-install{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;padding:10px 14px;margin:10px 0 15px;border:1px solid var(--line);border-radius:10px;background:var(--tint)}.shortcut-install span{color:var(--secondary);font-size:13px}.shortcut-install a{color:var(--accent);font-weight:680;padding:8px 0;text-underline-offset:3px}.shortcut-install a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}[hidden]{display:none!important}.history{max-height:16em;overflow:auto}.filters a{padding:6px}.bar strong{margin-right:auto}.trend{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.trend th,.trend td{text-align:start;padding:4px;border-bottom:1px solid var(--line)}.trend meter{width:min(13vw,110px);margin-right:5px;accent-color:var(--accent)}#watchNotice:not(:empty){padding:12px;background:var(--tint);border-radius:8px}caption{text-align:start;font-weight:600;padding:8px 0}</style></head><body>
+<header><div class="bar"><strong><i aria-hidden="true">ϟ</i> 贵大充电</strong><a href="?lang=en" id="language">English</a><button id="theme" aria-label="切换深浅主题">切换主题</button></div></header>
+<main><section class="overview"><div><small>贵州大学</small><h1 id="scope">西校区</h1></div><dl><div><dt>已知空闲端口</dt><dd id="freeCount">—</dd></div><div><dt>有效端口</dt><dd id="totalCount">—</dd></div><div><dt>状态未知设备</dt><dd id="unknownCount">—</dd></div></dl></section><!--icloud-install-->
+<p id="night" class="muted"></p><p id="watchNotice" role="status" aria-live="polite"></p><div class="layout"><section class="panel"><h2>充电站点</h2><div class="filters"><select id="campus" aria-label="校区" hidden></select><select id="provider" aria-label="服务商" hidden></select><label><input id="available" type="checkbox">只看有空位</label><select id="sort" aria-label="站点排序"><option value="default">默认顺序</option><option value="free">空闲最多</option><option id="nearest" value="near" hidden>距离最近</option></select><span id="geoMessage" role="status"></span></div><div id="results"></div></section>
+<section id="detail" class="panel" tabindex="-1"><small>站点详情</small><h2 id="selectedName">等待站点数据</h2><div class="filters" id="actions"><a id="mapLink" target="_blank" rel="noreferrer">地图查询</a><a id="shortcut">快捷查询文本</a><button id="watch" hidden></button><button id="history">七天时段规律</button></div><div id="samples" class="muted" aria-live="polite"></div><div class="devices" id="devices"></div></section></div>
+<section class="sync"><button id="refresh">刷新状态</button><label><input id="auto" type="checkbox" checked>自动刷新</label><span id="last"></span><span id="next"></span><p id="message" role="status">读取中…</p></section>
+<footer>端口空闲不代表现场有停车空间。</footer></main><script>
+'use strict';const $=id=>document.getElementById(id);let busy=false,timer=null;function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;}
+function stationCard(s){const c=el('article','','');c.append(el('h2','',s.name||'设备 '+s.id),el('div','muted','设备 '+s.id));if(s.state==='ok'){c.append(el('p','count',s.free+' / '+s.total+' 空闲'));if(s.stale)c.append(el('p','alert stale','缓存已过期，以下为历史状态，请等待后台更新'));const p=el('div','ports','');for(const v of s.ports)p.append(el('div','port'+(v.status===0?' free':v.status===4?' fault':''),String(v.number).padStart(2,'0')+' · '+v.label));c.append(p,el('p','muted','采集于 '+new Date(s.queried_at).toLocaleString('zh-CN')));}else c.append(el('p','alert',s.message||'状态未知'));const a=el('a','','官方查询页面 ↗');a.href='http://user.chargebox.ancharge.com/bike/#/charge/selectPort?e='+encodeURIComponent(s.id);a.target='_blank';a.rel='noopener noreferrer';c.append(a);return c;}
+let selected;
+let groups = [];
+try {document.documentElement.classList.toggle('dark',localStorage.getItem('gzu-theme')==='dark')} catch {}
+$('theme').onclick=()=>{
+  const dark=document.documentElement.classList.toggle('dark');
+  try {localStorage.setItem('gzu-theme',dark?'dark':'light')} catch {}
+};
+function showSummary(s){
+  $('freeCount').textContent=s?.known_devices?s.free:'—';
+  $('totalCount').textContent=s?.known_devices?s.total:'—';
+  $('unknownCount').textContent=s?.unknown_devices??'—';
+}
+let favorites = new Set();
+try { favorites = new Set(JSON.parse(localStorage.getItem('gzu-favorites') || '[]')); } catch {}
+function renderGroups() {
+  const choices=groups.filter(g=>(!$('campus').value || place(g).campus===$('campus').value) && (!$('provider').value || place(g).provider===$('provider').value));
+  const visible = choices.filter(g => !$('available').checked || (g.known_devices && g.free > 0));
+  visible.sort((a,b) => {
+    const pinned = Number(favorites.has(b.name)) - Number(favorites.has(a.name));
+    if (pinned) return pinned;
+    if ($('sort').value==='near' && position) return distance(a)-distance(b);
+    if ($('sort').value !== 'free') return 0;
+    return (b.known_devices ? b.free : -1) - (a.known_devices ? a.free : -1);
+  });
+  if (!visible.some(g=>g.name===selected)) selected=visible[0]?.name;
+  const current=visible.find(g=>g.name===selected);
+  updateActions(current);
+  $('selectedName').textContent=current?.name || '当前无可展示站点';
+  $('devices').replaceChildren(...(current?.stations || []).map(stationCard));
+  const fragment = document.createDocumentFragment();
+  for (const g of visible) {
+    const chosen=g.name===selected;
+    const wrap=el('div','groupbox'+(chosen?' chosen':''),'');
+    const site=el('button','site','');
+    site.setAttribute('aria-pressed',String(chosen));
+    const last=Math.max(0,...g.stations.map(s=>s.queried_at||0));
+    const count=g.known_devices?(g.unknown_devices?'已知空闲 ':'空闲 ')+g.free+' / '+g.total:'状态未知';
+    site.append(el('div','name',g.name),el('div','badge'+(g.free<=1?' limited':''),count),
+      el('div','groupmeta',g.stations.length+' 台设备 · '+(last?new Date(last).toLocaleTimeString('zh-CN')+' 更新':'尚无更新')));
+    if(g.unknown_devices) site.append(el('div','groupmeta',g.unknown_devices+' 台状态未知'));
+    if(position && Number.isFinite(distance(g))) site.append(el('div','groupmeta',(distance(g)/1000).toFixed(2)+' km'));
+    site.onclick=()=>{selected=g.name;renderGroups();$('detail').focus();};
+    const favorite = el('button','favorite',favorites.has(g.name)?'★':'☆');
+    favorite.setAttribute('aria-label','收藏'+g.name);
+    favorite.setAttribute('aria-pressed',String(favorites.has(g.name)));
+    favorite.onclick = () => {
+      if (favorites.has(g.name)) favorites.delete(g.name); else favorites.add(g.name);
+      try {localStorage.setItem('gzu-favorites',JSON.stringify([...favorites]));} catch {}
+      renderGroups();
+      Array.from(document.querySelectorAll('.favorite')).find(b=>b.getAttribute('aria-label')===favorite.getAttribute('aria-label'))?.focus();
+    };
+    wrap.append(site,favorite);
+    fragment.append(wrap);
+  }
+  if (!visible.length) fragment.append(el('p','muted',$('available').checked?'当前没有已确认的空闲端口':'暂无分组'));
+  $('results').replaceChildren(fragment);
+}
+$('available').onchange=$('campus').onchange=$('provider').onchange=renderGroups;
+$('sort').onchange=()=>{
+  if($('sort').value!=='near' || position){renderGroups();return;}
+  if(!navigator.geolocation){geoFailed();return;}
+  navigator.geolocation.getCurrentPosition(p=>{position=p.coords;$('geoMessage').textContent='';renderGroups()},geoFailed,{timeout:10000});
+};
+function geoFailed(){$('sort').value='default';$('geoMessage').textContent='定位不可用，请检查 HTTPS 和定位权限';renderGroups();}
+let places={},position=null,historyGroup,historyRequest=0;
+function place(g){const p=places[g.name]||{};return {...p,campus:p.campus||'西校区',provider:p.provider||'安充'}}
+function distance(g){
+  const p=place(g);
+  if(!position || p.latitude==null || p.longitude==null)return Infinity;
+  const rad=Math.PI/180;
+  const a=Math.sin((position.latitude-p.latitude)*rad/2)**2+
+    Math.cos(position.latitude*rad)*Math.cos(p.latitude*rad)*Math.sin((position.longitude-p.longitude)*rad/2)**2;
+  return 12742000*Math.asin(Math.sqrt(Math.min(1,a)));
+}
+function setupChoices(){
+  for(const key of ['campus','provider']){
+    const values=[...new Set(groups.map(g=>place(g)[key]).filter(Boolean))];
+    const control=$(key), old=control.value;
+    control.replaceChildren(new Option(key==='campus'?'全部校区':'全部服务商',''),...values.map(v=>new Option(v,v)));
+    control.value=values.includes(old)?old:'';
+    control.hidden=values.length<2;
+    if(key==='campus')$('scope').textContent=values.length===1?values[0]:'全部校区';
+  }
+  $('nearest').hidden=!groups.some(g=>place(g).latitude!=null);
+}
+const en=new URLSearchParams(location.search).get('lang')==='en';
+const tr=(zh,english)=>en?english:zh;
+let watches={};
+try{watches=JSON.parse(sessionStorage.getItem('gzu-watches')||'{}')||{}}catch{}
+let audio;
+function saveWatches(){
+  try{sessionStorage.setItem('gzu-watches',JSON.stringify(watches))}catch{}
+  schedule();
+}
+function updateWatchButton(g){
+  const item=g && Object.hasOwn(watches,g.name) && watches[g.name];
+  const full=g && g.known_devices>0 && g.unknown_devices===0 && g.free===0;
+  $('watch').hidden=!g || (!item && !full);
+  $('watch').textContent=item?tr('取消提醒','Cancel alert'):tr('有空位提醒我 · 30 分钟','Alert for 30 min');
+}
+$('watch').onclick=()=>{
+  const g=groups.find(group=>group.name===selected);
+  if(!g)return;
+  if(Object.hasOwn(watches,g.name)){
+    delete watches[g.name];
+    $('watchNotice').textContent=tr('已取消提醒','Alert cancelled');
+  }else{
+    if(!g.known_devices || g.unknown_devices || g.free!==0)return;
+    watches[g.name]={until:Date.now()+1800000,after:Math.max(...g.stations.map(s=>s.queried_at||0))};
+    try{audio ||= new AudioContext();audio.resume().catch(()=>{})}catch{}
+    $('watchNotice').textContent=g.name+' · '+tr('已开始等待。请保持本页打开，30 分钟后到期。','Waiting for a port. Keep this tab open for up to 30 minutes.');
+  }
+  saveWatches();updateWatchButton(g);
+};
+function checkWatches(current){
+  const notices=[];
+  for(const [name,item] of Object.entries(watches)){
+    if(Date.now()>=item.until){
+      notices.push(name+' · '+tr('提醒已到期','Alert expired'));
+    }else{
+      const g=current.find(group=>group.name===name);
+      const fresh=g?.stations.filter(s=>s.state==='ok' && !s.stale && s.free>0 && s.queried_at>item.after);
+      if(!fresh?.length || document.hidden)continue;
+      const observed=Math.max(...fresh.map(s=>s.queried_at));
+      notices.push(name+' · '+tr('已知空闲 ','Available: ')+g.free+' · '+tr('采集于 ','Observed ')+new Date(observed).toLocaleTimeString());
+      try{
+        navigator.vibrate?.([180,80,180]);
+        if(audio?.state==='running'){
+          const tone=audio.createOscillator(),volume=audio.createGain();
+          volume.gain.value=0.08;tone.connect(volume);volume.connect(audio.destination);
+          tone.start();tone.stop(audio.currentTime+0.22);
+        }
+      }catch{}
+    }
+    delete watches[name];
+  }
+  if(notices.length){$('watchNotice').textContent=notices.join(' / ');saveWatches();}
+}
+function updateActions(g){
+  updateWatchButton(g);
+  let map=$('stationMap');
+  if(!map){
+    map=document.createElement('iframe');map.id='stationMap';map.title='站点地图';
+    map.loading='lazy';map.referrerPolicy='no-referrer';map.style.cssText='width:100%;height:240px;border:0';
+    $('actions').after(map);
+  }
+  map.hidden=!g || place(g).latitude==null;
+  if(map.hidden){map.removeAttribute('src')}else{
+    const {latitude:y,longitude:x}=place(g);
+    const params=new URLSearchParams({bbox:[x-.008,y-.005,x+.008,y+.005].join(','),layer:'mapnik',marker:y+','+x});
+    const url='https://www.openstreetmap.org/export/embed.html?'+params;
+    if(map.getAttribute('src')!==url)map.src=url;
+  }
+  $('actions').hidden=!g;
+  if(historyGroup!==g?.name){historyRequest++;$('samples').replaceChildren();historyGroup=g?.name}
+  if(!g)return;
+  const p=place(g);
+  $('mapLink').textContent=p.latitude==null?'地图搜索':'导航到站点';
+  $('mapLink').href=p.latitude==null?'https://uri.amap.com/search?keyword='+encodeURIComponent('贵州大学 '+(p.campus||'')+' '+g.name.replace(' · 测试数据','')):'https://www.openstreetmap.org/directions?route=;'+p.latitude+','+p.longitude;
+  $('shortcut').href='/api/query?group='+encodeURIComponent(g.name);
+}
+$('history').onclick=async()=>{
+  const version=++historyRequest;
+  try{
+    const r=await fetch('/api/history?group='+encodeURIComponent(selected));
+    if(!r.ok)throw Error();
+    const points=await r.json();
+    if(version!==historyRequest)return;
+    if(!points.length){$('samples').textContent=tr('还没有完整采样。','No complete observations yet.');return;}
+    const buckets=Array.from({length:24},()=>({days:0,available:0,ports:0}));
+    for(const [hour,free] of points){
+      const bucket=buckets[(hour+8)%24];
+      bucket.days++;bucket.available+=Number(free>0);bucket.ports+=free;
+    }
+    const table=el('table','trend','');
+    table.append(el('caption','',tr('近七天 · 北京时间，每小时取最后一次完整采样','Last 7 days · Beijing time, last complete observation per hour')));
+    const header=el('tr','','');
+    for(const label of [tr('时段','Hour'),tr('有空位占比','Availability'),tr('平均空位','Mean free'),tr('样本天数','Days')])header.append(el('th','',label));
+    table.append(header);
+    for(const [hour,b] of buckets.entries()){
+      const row=el('tr','',''),cell=el('td','','');
+      if(b.days){
+        const rate=b.available/b.days, bar=el('meter','','');bar.min=0;bar.max=1;bar.value=rate;
+        cell.append(bar,Math.round(100*rate)+'%');
+      }else cell.textContent='—';
+      row.append(el('th','',String(hour).padStart(2,'0')+':00'),cell,el('td','',b.days?(b.ports/b.days).toFixed(1):'—'),el('td','',String(b.days)));
+      table.append(row);
+    }
+    const details=el('details','',''),list=el('ol','history','');
+    for(const [hour,free,total] of points.slice().reverse())list.append(el('li','',new Date(hour*3600000).toLocaleString(undefined,{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit'})+' · '+free+' / '+total));
+    details.append(el('summary','',tr('查看逐小时记录','Hourly observations')),list);
+    $('samples').replaceChildren(table,details);
+  }catch{if(version===historyRequest)$('samples').textContent='历史记录暂不可用'}
+};
+function nightNotice(){
+  const hour=(new Date().getUTCHours()+8)%24;
+  $('night').textContent=hour>=22||hour<6?'夜间出行，请确认站点开放时间。':'';
+}
+
+let reporting = false;
+async function countVisit() {
+  if (reporting || document.visibilityState !== 'visible' || !groups.some(g=>g.known_devices)) return;
+  reporting = true;
+  try {
+    const day = new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+    if (localStorage.getItem('gzu-active-day') === day) return;
+    let id = localStorage.getItem('gzu-visitor');
+    if (!id) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem('gzu-visitor',id);
+    }
+    const r = await fetch('/api/active',{method:'POST',headers:{'X-Visitor-ID':id}});
+    if (r.status===200) localStorage.setItem('gzu-active-day',await r.text());
+  } catch {} finally { reporting = false; }
+}
+// Localize presentation only. Group identifiers, links and stored favorites retain their original values.
+if(new URLSearchParams(location.search).get('lang')==='en'){
+  document.documentElement.lang='en';
+  document.title='GZU Charger';
+  $('language').href=location.pathname;
+  $('language').textContent='中文';
+  const translations={"在 iPhone 上快速查空位":"Check available ports on iPhone","添加到快捷指令":"Add Shortcut","七天时段规律":"Time of day","贵大充电": "GZU Charger", "贵州大学": "Guizhou University", "西校区": "West Campus", "切换主题": "Theme", "已知空闲端口": "Available ports", "有效端口": "Reported ports", "状态未知设备": "Unknown devices", "充电站点": "Charging sites", "全部校区": "All campuses", "全部服务商": "All providers", "只看有空位": "Available only", "默认顺序": "Default order", "空闲最多": "Most available", "距离最近": "Nearest first", "站点详情": "Site details", "等待站点数据": "Loading sites", "地图搜索": "Search in Maps", "地图查询": "Map", "导航到站点": "Directions", "快捷查询文本": "Shortcut text", "近七天记录": "Last 7 days", "尚无完整小时采样": "No complete observations yet", "历史记录暂不可用": "History unavailable", "定位不可用，请检查 HTTPS 和定位权限": "Location unavailable. Check HTTPS and location permission.", "夜间出行，请确认站点开放时间。": "Check site opening hours before travelling at night.", "刷新状态": "Refresh", "自动刷新": "Auto-refresh", "端口空闲不代表现场有停车空间。": "Available ports do not guarantee a parking space.", "官方查询页面": "Provider page", "已知空闲": "Available (reported)", "状态未知": "Unknown", "当前无可展示站点": "No matching sites", "当前没有已确认的空闲端口": "No confirmed available ports", "暂无分组": "No sites", "台设备": "devices", "台状态未知": "unknown", "最近一次采集失败，当前状态未知": "Latest collection failed", "缓存已过期，以下为历史状态，请等待后台更新": "Stale reading. Waiting for a new observation.", "测试设备离线": "Test device offline", "采集于": "Observed", "上次采集：": "Last collection: ", "下次采集：": "Next collection: ", "已同步 · 采集间隔": "Synced · collection interval", "尚未完成首次采集": "Waiting for first collection", "尚无更新": "No update", "登录失效，后台已暂停。等待管理员更新配置并重启。": "Session expired. Collection paused.", "尚未配置Cookie，当前仅展示设备分组。": "Session not configured. Showing sites only.", "后台正在采集，当前展示上轮缓存。": "Collecting. Showing the previous batch.", "缓存服务暂时无法连接，以下内容可能已过期。": "Connection lost. Readings may be stale.", "读取中…": "Loading…", "自己使用中": "In use (yours)", "设备": "Device ", "空闲": "Available", "占用": "Occupied", "故障": "Fault", "禁用": "Disabled", "测试数据": "Test data", "更新": "Updated", "秒": "s"};
+  const words=Object.keys(translations).sort((a,b)=>b.length-a.length);
+  function translate(root){
+    if(root.nodeType===Node.TEXT_NODE){
+      if(root.parentElement?.closest('script,style'))return;
+      let value=root.nodeValue;
+      for(const word of words)value=value.split(word).join(translations[word]);
+      if(value!==root.nodeValue)root.nodeValue=value;
+    }else if(root.nodeType===Node.ELEMENT_NODE && !root.matches('script,style')){
+      root.childNodes.forEach(translate);
+    }
+  }
+  translate(document.body);
+  new MutationObserver(records=>records.forEach(r=>{
+    if(r.type==='characterData')translate(r.target);
+    else r.addedNodes.forEach(translate);
+  })).observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
+async function refresh(){if(busy)return;busy=true;$('refresh').disabled=true;try{const r=await fetch('/api/status',{headers:{'X-Local-Query':'1'}});if(!r.ok)throw Error();const v=await r.json();showSummary(v.summary);groups=v.groups||[];checkWatches(groups);setupChoices();nightNotice();renderGroups();countVisit();$('last').textContent=v.last_collected_at?'上次采集：'+new Date(v.last_collected_at).toLocaleString('zh-CN'):'尚未完成首次采集';$('next').textContent=v.next_refresh_at?'下次采集：'+new Date(v.next_refresh_at).toLocaleTimeString('zh-CN'):'';if(v.auth_state==='expired')$('message').textContent='登录失效，后台已暂停。等待管理员更新配置并重启。';else if(v.auth_state==='unconfigured')$('message').textContent='尚未配置Cookie，当前仅展示设备分组。';else if(v.collecting)$('message').textContent='后台正在采集，当前展示上轮缓存。';else $('message').textContent='已同步 · 采集间隔 '+v.refresh_min_seconds+'–'+v.refresh_max_seconds+' 秒';}catch{checkWatches([]);showSummary(null);groups=groups.map(g=>({...g,known_devices:0,unknown_devices:g.stations.length,stations:g.stations.map(s=>({...s,stale:true}))}));renderGroups();$('message').textContent='缓存服务暂时无法连接，以下内容可能已过期。';$('results').querySelectorAll('article').forEach(c=>{if(!c.querySelector('.stale'))c.prepend(el('p','alert stale','连接中断，请勿将历史数据视为实时状态'));});}finally{busy=false;$('refresh').disabled=false;}}
+function schedule(){clearInterval(timer);if($('auto').checked || Object.keys(watches).length)timer=setInterval(refresh,30000);}$('refresh').onclick=refresh;$('auto').onchange=schedule;schedule();fetch("/api/places").then(r=>r.json()).then(v=>{places=v||{}}).catch(()=>{}).finally(refresh);
+</script></body></html>

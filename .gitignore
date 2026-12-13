@@ -1,0 +1,17 @@
+.env
+/config/
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+/charger
+/dist/
+/bin/
+/funme.py
+/importSql.py
+/gzu-legacy-traffic-demo.json
+data/
+*.sqlite*
+*.backup
+*.tar.gz

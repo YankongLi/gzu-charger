@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>贵大充电｜运营后台</title>
+  <script src="/traffic.js" defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f6f3e9; --sheet: #fffdf6; --ink: #123837; --active: #22675c;
+      --amber: #f2bd63; --edge: #c9d0c1; --quiet: #4e6359; --error: #943824;
+      --board-text: #f5f5e9; --board-muted: #bbd2c7; --circuit: #6b9185;
+      --gutter: clamp(14px, 4vw, 44px); --nav-offset: 5.25rem;
+      font: 100%/1.55 "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+      background: var(--canvas); color: var(--ink);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body, h1, h2, h3, p, dl, dd { margin: 0; }
+    ul { margin: 0; padding: 0; }
+    button, input, textarea { font: inherit; }
+    button, summary { cursor: pointer; }
+    a { color: var(--active); text-underline-offset: .24em; }
+    :focus-visible { outline: 2px solid var(--active); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .skip { position: fixed; top: .5rem; left: var(--gutter); z-index: 4; padding: .45rem .75rem; background: var(--sheet); transform: translateY(-200%); }
+    .skip:focus { transform: none; }
+    .wrap { width: min(100%, 1220px); margin-inline: auto; padding-inline: var(--gutter); }
+    #collection, #settings, #metrics, #routes, #sessions { scroll-margin-top: var(--nav-offset); }
+    .top { position: sticky; inset-block-start: 0; z-index: 2; background: var(--canvas); border-bottom: 1px solid var(--edge); }
+    .top .wrap { display: flex; align-items: stretch; justify-content: space-between; gap: 1.5rem; }
+    .brand { display: flex; align-items: center; gap: .7rem; min-height: 3.75rem; white-space: nowrap; }
+    .brand svg { display: block; width: 30px; height: 30px; flex: none; }
+    .brand strong { font-size: 1.025rem; }
+    .brand small { font-size: .75rem; color: var(--quiet); }
+    .nav { display: flex; gap: clamp(.3rem, 2vw, 1.5rem); }
+    .nav a { display: grid; place-items: center; padding: .35rem .32rem; border-bottom: 3px solid transparent; color: var(--quiet); font-size: .875rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    .nav a:hover, .nav a[aria-current] { color: var(--ink); border-color: var(--active); }
+    .nav a:focus-visible { outline-offset: -3px; }
+    main { padding-block: clamp(1.45rem, 4vw, 3rem) 3.5rem; }
+    .section-lead { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .35rem 1rem; margin-bottom: .85rem; }
+    .section-lead h1 { font-size: clamp(1.55rem, 3vw, 2.15rem); line-height: 1.2; }
+    .section-lead h2 { font-size: clamp(1.25rem, 2.5vw, 1.6rem); line-height: 1.3; }
+    .context, .hint { font-size: .8125rem; color: var(--quiet); }
+    .context { display: flex; flex-wrap: wrap; gap: .15rem 1rem; }
+    .context [data-offline] { color: var(--error); }
+    .section-gap { margin-top: clamp(2.2rem, 5vw, 3.6rem); }
+    h3 { font-size: 1rem; }
+    .number { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+    /* The only dark surface: one circuit from the station readout to the session slots. */
+    .dispatch { --signal: var(--board-muted); color: var(--board-text); background: var(--ink); border: 1px solid var(--ink); border-radius: 14px 14px 4px 4px; overflow: hidden; }
+    .dispatch[data-state="healthy"], .branch[data-state="healthy"] { --signal: #a1ddba; }
+    .dispatch:is([data-state="demo"], [data-state="partial"], [data-state="failed"], [data-state="expired"], [data-state="stale"], [data-state="unconfigured"]),
+    .branch:is([data-state="partial"], [data-state="failed"], [data-state="expired"]) { --signal: var(--amber); }
+    .dispatch :focus-visible { outline-color: var(--amber); }
+    .dispatch-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem 1rem; flex-wrap: wrap; padding: 1rem clamp(1rem, 3vw, 1.75rem); border-bottom: 1px solid #43655c; }
+    .dispatch-top h2 { font-size: clamp(1.06rem, 2vw, 1.3rem); overflow-wrap: anywhere; }
+    .dispatch-top p { margin-top: .15rem; max-width: 44em; font-size: .875rem; color: var(--board-muted); overflow-wrap: anywhere; }
+    .mode { display: inline-flex; align-items: center; gap: .5rem; order: -1; border: 1px solid var(--circuit); border-radius: 4px; padding: .32rem .6rem; font-size: .8125rem; white-space: nowrap; }
+    .mode[data-demo="true"] { color: var(--amber); border-color: var(--amber); }
+    .lamp { display: inline-block; flex: none; width: .52rem; height: .52rem; border-radius: 50%; background: var(--signal); }
+    .circuit { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); padding: clamp(1.1rem, 3vw, 1.9rem) clamp(1rem, 3vw, 1.75rem); }
+    .station { min-width: 0; display: grid; align-content: center; padding-right: clamp(1.1rem, 3vw, 2rem); position: relative; }
+    .station::after { content: ""; position: absolute; right: 0; top: 50%; width: clamp(.8rem, 2.5vw, 1.8rem); border-top: 1px solid var(--circuit); }
+    .count-label, .branch-head { color: var(--board-muted); font-size: .875rem; font-weight: 650; }
+    .station-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1em .19em; padding: .18em 0 .15em; font-size: clamp(2rem, 6vw, 4.35rem); font-weight: 700; line-height: 1; overflow-wrap: anywhere; }
+    .station-count > span { min-width: 0; }
+    .station-count .slash { color: var(--circuit); font-size: .62em; font-weight: 400; }
+    .station-count .total { color: var(--board-muted); font-size: .69em; }
+    .station-note { font-size: .8125rem; color: var(--board-muted); }
+    .branches { border-left: 1px solid var(--circuit); min-width: 0; }
+    .branch-head { padding-inline: 1rem .3rem; margin-bottom: .3rem; }
+    .branch-list { list-style: none; }
+    .branch { --signal: var(--board-muted); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .18rem .55rem; align-items: baseline; padding: .43rem 0 .44rem 1rem; }
+    .branch + .branch { border-top: 1px solid #43655c; }
+    .branch::before { content: ""; position: absolute; top: 1.13rem; left: 0; width: .68rem; border-top: 1px solid var(--circuit); }
+    .branch strong { font-size: .875rem; overflow-wrap: anywhere; }
+    .branch-key { color: var(--board-muted); font-weight: 500; margin-right: .45rem; }
+    .branch-state { display: inline-flex; gap: .38rem; align-items: center; color: var(--signal); font-size: .75rem; white-space: nowrap; }
+    .branch .lamp { width: .39rem; height: .39rem; }
+    .branch p { grid-column: 1 / -1; font-size: .8125rem; color: var(--board-muted); overflow-wrap: anywhere; }
+    .branch-empty { padding: .45rem 0 .45rem 1rem; font-size: .8125rem; color: var(--board-muted); }
+    .dispatch-log { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.55fr); border-top: 1px solid #43655c; background: #173f3b; }
+    .dispatch-log > div { padding: .8rem clamp(.85rem, 2.5vw, 1.75rem); min-width: 0; }
+    .dispatch-log > div + div { border-left: 1px solid #43655c; }
+    .dispatch-log dt { color: var(--board-muted); font-size: .75rem; margin-bottom: .25rem; }
+    .dispatch-log dd { font-size: .875rem; overflow-wrap: anywhere; }
+    .dispatch-log a { color: var(--amber); }
+
+    .config { background: var(--sheet); border: 1px solid var(--edge); border-top: 3px solid var(--active); border-radius: 0 0 6px 6px; }
+    .config-intro, .config-grid, .savebar, .saved { padding-inline: clamp(.9rem, 2.5vw, 1.55rem); }
+    .config-intro { padding-block: .95rem; font-size: .875rem; }
+    .config-intro p + p { margin-top: .3rem; }
+    .saved { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .9rem; padding-block: .65rem; background: #e5eee2; border-block: 1px solid var(--edge); font-size: .875rem; }
+    fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+    .config-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: .9rem clamp(1rem, 4vw, 2.3rem); padding-block: .3rem 1.1rem; }
+    .config-grid[data-demo="true"] { grid-template-columns: minmax(0, 1fr); }
+    .config-grid legend, .group-label { padding: 0; font-weight: 700; margin-bottom: .35rem; }
+    .config-grid .hint { max-width: 44em; }
+    .config-grid textarea, .config-grid input[type="password"] { width: 100%; display: block; padding: .55rem .65rem; margin-top: .35rem; border: 1px solid #9bab9e; border-radius: 4px; color: var(--ink); background: #f9faf3; font-size: .9rem; }
+    .config-grid textarea { min-height: 8.2rem; resize: vertical; }
+    .config-grid input[type="password"] { font-family: Consolas, monospace; }
+    .config-grid code, td code { font-family: Consolas, "Microsoft YaHei UI", monospace; }
+    .credential { margin-top: .75rem; }
+    .credential > label:first-child { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .15rem .65rem; font-weight: 650; font-size: .875rem; }
+    .check { display: flex; align-items: center; gap: .45rem; width: fit-content; min-height: 1.75rem; margin-top: .15rem; font-size: .8125rem; }
+    .check input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--active); }
+    .backups { margin-top: .8rem; border-block: 1px solid var(--edge); }
+    .backups summary { padding: .5rem 0; font-weight: 650; font-size: .875rem; }
+    .backups[open] { padding-bottom: .65rem; }
+    .savebar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; padding-block: .8rem; border-top: 1px solid var(--edge); }
+    .savebar [data-dirty] { color: #794600; }
+    .savebar button { border: 0; border-radius: 4px; padding: .575rem .95rem; background: var(--ink); color: var(--board-text); font-weight: 700; font-size: .875rem; }
+    .savebar button:hover { background: var(--active); }
+
+    .stat-sheet { border-block: 1px solid var(--edge); }
+    .stat-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3.4fr); }
+    .stat-row + .stat-row { border-top: 1px solid var(--edge); }
+    .stat-row > div { padding: .8rem .65rem .8rem 0; }
+    .stat-row dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stat-row dl > div { border-left: 1px solid var(--edge); padding: .8rem .65rem; }
+    .stat-row dt { font-size: .8125rem; }
+    .stat-row dd { font-size: clamp(1.45rem, 3vw, 2.35rem); font-weight: 700; line-height: 1.18; margin-block: .2rem; overflow-wrap: anywhere; }
+    .stat-row small { display: block; color: var(--quiet); font-size: .72rem; }
+    .trend { margin-top: 1.35rem; }
+    .band { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .35rem .75rem; }
+    .peak { font-size: .8125rem; color: var(--active); }
+    .trend-help { margin-block: .2rem .6rem; }
+    .chart-scroll { overflow-x: auto; }
+    .chart-body { min-width: 590px; }
+    .plot { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); height: clamp(105px, 18vw, 155px); border-bottom: 1px solid var(--edge); background: repeating-linear-gradient(to top, var(--edge) 0 1px, transparent 1px 25%); }
+    .bar { display: flex; align-items: flex-end; justify-content: center; min-width: 0; background: transparent; border: 0; padding: 0; }
+    .bar > span { display: block; width: 64%; max-width: 28px; border-radius: 2px 2px 0 0; background: var(--active); pointer-events: none; }
+    .bar > .nonzero { min-height: 2px; }
+    .bar:last-child > span { background: var(--ink); }
+    .bar:hover, .bar:focus-visible, .bar[data-selected] { background: #22675c1a; }
+    .bar:focus-visible { outline-offset: -2px; z-index: 1; }
+    .ticks { display: grid; grid-template-columns: repeat(6, 1fr); padding-block: .28rem; color: var(--quiet); font-size: .75rem; }
+    .readout { min-height: 1.5em; color: var(--active); font-size: .875rem; font-weight: 650; }
+    .records { border-block: 1px solid var(--edge); margin-top: 1rem; }
+    .records + .records { border-top: 0; margin-top: 0; }
+    .records summary { padding: .66rem .1rem; font-weight: 700; }
+    .records summary small { color: var(--quiet); font-size: .75rem; font-weight: 400; margin-left: .55rem; }
+    .records-body { padding-bottom: .72rem; }
+    .records-body > .hint { margin-block: .35rem; }
+    .table-scroll { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+    td, th { text-align: right; padding: .45rem .55rem; border-bottom: 1px solid var(--edge); white-space: nowrap; }
+    th { background: #e9ece1; font-weight: 650; }
+    th:first-child, td:first-child { text-align: left; }
+    td[colspan] { color: var(--quiet); white-space: normal; }
+    .error-count { color: var(--error); font-weight: 700; }
+    .definitions { border-bottom: 1px solid var(--edge); padding-block: .6rem; }
+    .definitions summary { color: var(--active); width: fit-content; font-size: .8125rem; }
+    .definitions p { margin-top: .45rem; max-width: 46em; }
+
+    @media (min-width: 751px) {
+      .mode { order: 0; }
+      .dispatch-top > div { flex: 1; min-width: 0; }
+    }
+    @media (max-width: 750px) {
+      :root { --nav-offset: 7rem; }
+      .top .wrap { display: block; }
+      .brand { min-height: 3rem; }
+      .nav { justify-content: space-between; }
+      .nav a { display: flex; justify-content: center; flex: 1; min-height: 2.55rem; }
+      .dispatch-top { flex-direction: column; }
+      .config-grid { grid-template-columns: minmax(0, 1fr); }
+      .stat-row { display: block; }
+      .stat-row dl > div:first-child { border-left: 0; padding-left: 0; }
+      .stat-row > div { padding-bottom: .25rem; }
+    }
+    @media (max-width: 520px) {
+      .circuit { grid-template-columns: 1fr; gap: .85rem; }
+      .station { padding-right: 0; }
+      .station::after { display: none; }
+      .station-count { font-size: clamp(2.4rem, 12vw, 3.65rem); }
+      .dispatch-log { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dispatch-log > div:last-child { grid-column: 1 / -1; border-left: none; border-top: 1px solid #43655c; }
+      .stat-row dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-row dl > div:nth-child(3) { border-left: 0; padding-left: 0; }
+      .stat-row dl > div:nth-child(n+3) { border-top: 1px solid var(--edge); }
+    }
+    .form-error { color: #8e2d20; background: #fff0e9; border-left: 3px solid #a84130; padding: .7rem .9rem; margin-block: .5rem; }
+  .savebar button:disabled { opacity: .6; cursor: progress; }
+  #collection > .saved { margin-bottom: .9rem; }
+</style>
+</head>
+<body>
+  <a class="skip" href="#collection">跳到采集状态</a>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="1" y="1" width="30" height="30" rx="6" fill="#123837"/><path d="M11 7v5m5-5v5m-7 0h9v3a4.5 4.5 0 0 1-9 0zm4.5 7.5V22a3 3 0 0 0 3 3H23" stroke="#f5f5e9" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.5" cy="25" r="1.6" fill="#f2bd63"/></svg>
+        <strong>贵大充电</strong><small>运营后台</small>
+      </div>
+      <nav class="nav" aria-label="后台页面导航">
+        <a href="#collection" aria-current="location">采集状态</a>
+        <a href="#settings">设备与会话</a>
+        <a href="#metrics">运营统计</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="collection" aria-labelledby="collection-title" tabindex="-1">
+      <div class="section-lead">
+        <h1 id="collection-title">采集状态</h1>
+        <p class="context">{{if .Scope}}<span>{{.Scope}}</span>{{end}}<span>北京时间</span><span id="collection-poll" hidden>约每 3 秒检查</span></p>
+      </div>
+      {{if and .Settings.Saved (not .Collection.Demo)}}<p class="saved" role="status"><strong>配置已写入。</strong><span>平台验证结果以下方采集状态为准。</span></p>{{end}}
+      <div id="collection-content">{{template "collection" .Collection}}</div>
+      <p class="sr-only" id="collection-announcement" role="status"></p>
+    </section>
+
+    <section class="section-gap" id="settings" aria-labelledby="settings-title" tabindex="-1">
+      {{ $demo := .Collection.Demo }}
+      {{with .Settings}}
+      <div class="section-lead">
+        <h2 id="settings-title">设备与会话</h2>
+        <p class="context">配置来源：{{if .Source}}{{.Source}}{{else}}未提供{{end}}</p>
+      </div>
+      <div class="config">
+        <div class="config-intro">
+          {{if $demo}}<p>演示模式只能调整设备分组，不能测试真实凭据。要配置或验证平台会话，请用 <code>start-windows.cmd</code>，再打开真实管理后台。</p>
+          {{else}}<p>在这里修改采集配置。要确认平台会话是否可用，请看<a href="#collection">最新采集状态</a>，不要只看保存结果。</p>{{end}}
+        </div>
+        {{if and .Saved $demo}}
+        <p class="saved" role="status"><strong>演示分组已保存。</strong><span>真实采集配置没有变更。</span></p>
+        {{end}}
+        <form method="post" action="/settings">
+          <input type="hidden" name="token" value="{{.Token}}">
+          <div class="config-grid" data-demo="{{$demo}}">
+            <div>
+              <label class="group-label" for="groups">设备分组</label>
+              <p class="hint" id="group-help">每行一组，格式为 <code>组名 | 设备编号</code>。同组多个编号用英文逗号分隔。</p>
+              <textarea id="groups" name="groups" rows="5" required spellcheck="false" aria-describedby="group-help">{{.Groups}}</textarea>
+            </div>
+            {{if not $demo}}
+            <fieldset>
+              <legend>平台会话</legend>
+              <p class="hint" id="cookie-help">只在新增或替换时填写；留空保留。不同会话并行分担设备查询，已保存的值不会显示。</p>
+              <div class="credential">
+                <label for="cookie">主会话（Cookie 1）<span class="hint">{{if index .Configured 0}}已配置{{else}}未配置{{end}}</span></label>
+                <input id="cookie" type="password" name="cookie" autocomplete="new-password" spellcheck="false" aria-describedby="cookie-help" placeholder="PHPSESSID=…">
+              </div>
+              <details class="backups">
+                <summary>备用会话（Cookie 2、3）</summary>
+                <p class="hint" id="backup-help">留空保留。移除时不要同时填写新值。</p>
+                <div class="credential">
+                  <label for="backup1">Cookie 2<span class="hint">{{if index .Configured 1}}已配置{{else}}未配置{{end}}</span></label>
+                  <input id="backup1" type="password" name="backup1" autocomplete="new-password" spellcheck="false" aria-describedby="backup-help" placeholder="PHPSESSID=…">
+                  {{if index .Configured 1}}<label class="check"><input type="checkbox" name="remove_backup1">移除 Cookie 2</label>{{end}}
+                </div>
+                <div class="credential">
+                  <label for="backup2">Cookie 3<span class="hint">{{if index .Configured 2}}已配置{{else}}未配置{{end}}</span></label>
+                  <input id="backup2" type="password" name="backup2" autocomplete="new-password" spellcheck="false" aria-describedby="backup-help" placeholder="PHPSESSID=…">
+                  {{if index .Configured 2}}<label class="check"><input type="checkbox" name="remove_backup2">移除 Cookie 3</label>{{end}}
+                </div>
+              </details>
+            </fieldset>
+            {{end}}
+          </div>
+          <p id="saveError" class="form-error" role="alert" hidden></p>
+          <div class="savebar">
+            <p class="hint" id="editState" role="status">{{if $demo}}保存仅应用设备分组。{{else}}保存将写入并应用配置；会话是否可用以下一轮采集为准。{{end}}</p>
+            <button type="submit">{{if $demo}}保存设备分组{{else}}保存配置{{end}}</button>
+          </div>
+        </form>
+      </div>
+      {{end}}
+    </section>
+
+    <section class="section-gap" id="metrics" aria-label="运营统计" tabindex="-1">{{template "metrics" .}}</section>
+  </main>
+</body>
+</html>
+
+{{define "collection"}}
+<div class="dispatch" data-collection-board data-state="{{.State}}" data-demo="{{.Demo}}">
+  <div class="dispatch-top">
+    <span class="mode" data-demo="{{.Demo}}"><span class="lamp" aria-hidden="true"></span>{{if .Demo}}演示模式{{else}}实际采集{{end}}</span>
+    <div>
+      <h2 data-collection-title>{{if .Title}}{{.Title}}{{else if .Demo}}演示采集{{else if eq .State "pending"}}等待采集{{else if eq .State "running"}}正在采集{{else if eq .State "healthy"}}采集正常{{else if eq .State "partial"}}部分结果有效{{else if eq .State "failed"}}采集失败{{else if eq .State "expired"}}平台会话已失效{{else if eq .State "unconfigured"}}尚未完成配置{{else if eq .State "stale"}}采集结果未及时更新{{else}}暂无采集状态{{end}}</h2>
+      <p>{{if .Detail}}{{.Detail}}{{else}}暂未提供本轮采集说明。{{end}}</p>
+    </div>
+  </div>
+  <div class="circuit">
+    <div class="station">
+      <p class="count-label">有效 / 总设备</p>
+      <p class="station-count number"><span><span class="sr-only">有效设备 </span>{{.Known}}</span><span class="slash" aria-hidden="true">/</span><span class="total"><span class="sr-only">总设备 </span>{{.Total}}</span></p>
+      <p class="station-note">{{if .Demo}}模拟读数；{{end}}状态未知 <span class="number">{{.Unknown}}</span> 台{{if not .Total}}，暂无纳入采集的设备{{end}}</p>
+    </div>
+    <div class="branches">
+      <h3 class="branch-head">{{if .Demo}}平台会话未参与{{else}}平台会话支路{{end}}</h3>
+      {{if .Slots}}
+      <ul class="branch-list" role="list">
+        {{range .Slots}}
+        <li class="branch" data-state="{{.State}}">
+          <strong><span class="branch-key">槽位 <span class="number">{{.Number}}</span></span>{{.Title}}</strong>
+          <span class="branch-state"><span class="lamp" aria-hidden="true"></span>{{if eq .State "empty"}}未配置{{else if eq .State "waiting"}}等待采集{{else if eq .State "healthy"}}正常{{else if eq .State "partial"}}部分有效{{else if eq .State "failed"}}失败{{else if eq .State "expired"}}已失效{{else}}状态未知{{end}}</span>
+          {{if .Detail}}<p>{{.Detail}}</p>{{end}}
+        </li>
+        {{end}}
+      </ul>
+      {{else}}
+      <p class="branch-empty">{{if .Demo}}演示数据不使用平台 Cookie。{{else}}暂无会话槽位信息。{{end}}</p>
+      {{end}}
+    </div>
+  </div>
+  <dl class="dispatch-log">
+    <div><dt>最近采集</dt><dd class="number">{{if .Last}}{{.Last}}{{else}}暂无采集记录{{end}}</dd></div>
+    <div><dt>下次采集</dt><dd class="number">{{if .Next}}{{.Next}}{{else}}暂无预计时间{{end}}</dd></div>
+    <div>
+      <dt>下一步</dt>
+      <dd>{{if .Demo}}调整<a href="#settings">演示分组</a>；验证真实会话请用 <code>start-windows.cmd</code>，再打开真实管理后台。
+      {{else if eq .State "unconfigured"}}在<a href="#settings">设备与会话</a>补齐缺失的配置。
+      {{else if eq .State "expired"}}前往<a href="#settings">设备与会话</a>更新失效会话，再等下一轮采集。
+      {{else if eq .State "failed" "partial"}}查看各支路的说明；如需修改，前往<a href="#settings">设备与会话</a>。
+      {{else if eq .State "stale"}}检查实际采集进程是否仍在运行，再查看下一轮结果。
+      {{else if eq .State "pending" "running"}}等待本轮结果，页面会自动更新。
+      {{else if eq .State "healthy"}}当前无需操作，留意下一轮结果。
+      {{else}}暂无有效结果，请先查看采集说明。{{end}}</dd>
+    </div>
+  </dl>
+</div>
+{{end}}
+
+{{define "metrics"}}
+<div class="section-lead">
+  <h2>运营统计</h2>
+  <p class="context"><span class="number" id="sync">北京时间 {{.Date}} 更新</span><span data-metrics-poll hidden>约每 15 秒检查</span></p>
+</div>
+<div class="stat-sheet">
+  <div class="stat-row">
+    <div><h3>全局累计</h3><p class="hint">{{if .FirstHour}}最早记录：北京时间 <span class="number">{{.FirstHour}}</span>{{else}}暂无流量记录{{end}}</p></div>
+    <dl>
+      <div><dt>累计首页浏览量</dt><dd class="number">{{.TotalViews}}</dd></div>
+      <div><dt>累计状态查询</dt><dd class="number">{{.TotalStatus}}</dd></div>
+      <div><dt>累计全部请求</dt><dd class="number">{{.TotalRequests}}</dd></div>
+      <div><dt>累计错误响应</dt><dd class="number">{{.TotalErrors}}</dd><small>HTTP 4xx / 5xx</small></div>
+    </dl>
+  </div>
+  <div class="stat-row">
+    <div><h3>今日运营</h3><p class="hint">按北京时间统计</p></div>
+    <dl>
+      <div><dt>今日活跃浏览器</dt><dd class="number">{{.DAU}}</dd><small>按浏览器去重</small></div>
+      <div><dt>今日首页浏览量</dt><dd class="number">{{.Views}}</dd><small>成功加载首页的次数</small></div>
+      <div><dt>今日状态查询</dt><dd class="number">{{.Status}}</dd><small>含页面自动轮询</small></div>
+      <div><dt>今日全部请求</dt><dd class="number">{{.Requests}}</dd><small>含服务健康检查</small></div>
+    </dl>
+  </div>
+</div>
+<section class="trend" aria-labelledby="trend-title">
+  <div class="band"><h3 id="trend-title">近 24 小时请求趋势</h3><p class="peak">小时峰值 <strong class="number">{{.Peak}}</strong> 次</p></div>
+  {{if .Hours}}
+  <p class="hint trend-help" id="trend-help">北京时间。聚焦柱形可读数，窄屏下可横向滑动。<span data-chart-keys hidden>用左右方向键切换小时。</span></p>
+  <div class="chart-scroll" id="chart-scroll" data-keep-scroll>
+    <div class="chart-body">
+      <div class="plot" role="group" aria-label="逐小时请求量" aria-describedby="trend-help">
+        {{range .Hours}}<button type="button" class="bar" data-hour="{{.Label}}" data-point="{{.Label}}：{{.Count}} 次请求" aria-label="{{.Label}}，{{.Count}} 次请求"><span aria-hidden="true" class="{{if .Count}}nonzero{{end}}" style="height:{{.Height}}%"></span></button>{{end}}
+      </div>
+      <div class="ticks number" aria-hidden="true">{{range $i,$h := .Hours}}{{if or (eq $i 0) (eq $i 4) (eq $i 8) (eq $i 12) (eq $i 16) (eq $i 20)}}<span>{{$h.Label}}</span>{{end}}{{end}}</div>
+    </div>
+  </div>
+  <p class="readout number" id="point">选择柱形查看请求量</p>
+  {{else}}<p class="hint trend-help">暂无逐小时请求记录</p>{{end}}
+</section>
+<details class="records" id="routes">
+  <summary>今日接口明细<small>请求、错误和响应耗时</small></summary>
+  <div class="records-body">
+    <div class="table-scroll" id="route-scroll" data-keep-scroll tabindex="0" role="region" aria-label="今日接口数据，可横向滚动">
+      <table>
+        <caption class="sr-only">今日接口请求，北京时间</caption>
+        <thead><tr><th scope="col">接口路径</th><th scope="col">请求数</th><th scope="col">4xx / 5xx</th><th scope="col">响应体 KiB</th><th scope="col">平均耗时 ms</th></tr></thead>
+        <tbody>{{range .Routes}}<tr><th scope="row"><code>{{.Path}}</code></th><td>{{.Requests}}</td><td {{if .Errors}}class="error-count"{{end}}>{{.Errors}}</td><td>{{.KiB}}</td><td>{{.Millis}}</td></tr>{{else}}<tr><td colspan="5">今天尚无已入库的请求</td></tr>{{end}}</tbody>
+      </table>
+    </div>
+  </div>
+</details>
+<details class="records" id="sessions">
+  <summary>平台会话轮换观测<small>按槽位累计</small></summary>
+  <div class="records-body">
+    <p class="hint">随每轮后台采集检查，时间为北京时间。确认换新表示平台在成功响应中下发了不同的值，且客户端已接受。正常查询为 0 时尚无证据。</p>
+    <div class="table-scroll" id="session-scroll" data-keep-scroll tabindex="0" role="region" aria-label="平台会话轮换数据，可横向滚动">
+      <table>
+        <caption class="sr-only">平台会话轮换记录</caption>
+        <thead><tr><th scope="col">会话</th><th scope="col">正常查询</th><th scope="col">下发 PHPSESSID</th><th scope="col">确认换新</th><th scope="col">首次观测</th><th scope="col">最近观测</th><th scope="col">最近换新</th></tr></thead>
+        <tbody>{{range .SessionChecks}}<tr><th scope="row">Cookie {{.Slot}}</th><td>{{.Samples}}</td><td>{{.Issued}}</td><td>{{.Changed}}</td><td>{{if .First}}{{.First}}{{else}}暂无{{end}}</td><td>{{if .Last}}{{.Last}}{{else}}暂无{{end}}</td><td>{{if .LastChange}}{{.LastChange}}{{else}}暂无{{end}}</td></tr>{{else}}<tr><td colspan="7">暂无会话轮换观测记录</td></tr>{{end}}</tbody>
+      </table>
+    </div>
+  </div>
+</details>
+<details class="definitions" id="definitions">
+  <summary>查看统计口径</summary>
+  <p class="hint">首页浏览量统计成功的首页 GET；状态查询包含手动刷新和自动轮询。活跃浏览器按有效数据展示去重。管理页自身的访问不计入业务流量。</p>
+</details>
+{{end}}
